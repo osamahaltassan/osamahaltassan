@@ -91,7 +91,8 @@ def card(position, review):
     print(f"{label} #{number}: {url}")
     alt = re.sub(r"[^\w ,.-]", "", title)
     version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
-    return f"[![{alt}, {label.lower()} #{number}]({file}?v={version})]({url})"
+    image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
+    return f"[![{alt}, {label.lower()} #{number}]({image})]({url})"
 
 
 count, reviews = latest_reviews()
