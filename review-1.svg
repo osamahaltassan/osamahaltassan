@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="336" height="80" viewBox="0 0 336 80" role="img" aria-labelledby="title">
-  <title id="title">Checkbox to add to the top of the playlist · Jellyfin Web #8703</title>
+  <title id="title">Stalled image requests · Jellyfin Web #8953</title>
   <style>
     .edge{stroke:#d1d9e0}.heading{fill:#1f2328}.sub{fill:#59636e}.icon{stroke:#5964bd}.wash{fill:#f1f3fd}
     @media(prefers-color-scheme:dark){
@@ -11,9 +11,11 @@
   <rect x=".5" y=".5" width="335" height="79" rx="9" class="edge" fill="none"/>
   <rect x="16" y="16" width="48" height="48" rx="12" class="wash"/>
   <g class="icon" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M31 29h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38l-7 5v-5a3 3 0 0 1-3-3V32a3 3 0 0 1 3-3Z"/>
-    <path d="M34 37h12m-12 5h7"/>
+    <rect x="27" y="30" width="22" height="18" rx="3"/>
+    <circle cx="34" cy="36" r="1.5"/>
+    <path d="m28 45 6-5 4 3 5-5 6 6"/>
+    <path d="M53 34v14a4 4 0 0 1-4 4H31" opacity=".55"/>
   </g>
-  <text x="80" y="28" class="sub">Reviewed · #8703</text>
-  <text x="80" y="48" class="heading">Checkbox to add to the top</text><text x="80" y="65" class="heading">of the playlist</text>
+  <text x="80" y="34" class="sub">Featured review · #8953</text>
+  <text x="80" y="55" class="heading">Stalled image requests</text>
 </svg>
