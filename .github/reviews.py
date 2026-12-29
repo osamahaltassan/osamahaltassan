@@ -1,4 +1,4 @@
-"""Show the latest published Jellyfin Web reviews on my GitHub profile."""
+"""Show the latest Jellyfin Web reviews and pull requests on my GitHub profile."""
 
 import hashlib
 import json
@@ -8,57 +8,102 @@ import subprocess
 from html import escape
 from pathlib import Path
 from textwrap import wrap
+from typing import NamedTuple
 from urllib.parse import urlencode
 
 repo = "jellyfin/jellyfin-web"
 login = os.environ["GITHUB_REPOSITORY_OWNER"]
-query = f"repo:{repo} is:pr reviewed-by:{login} -author:{login}"
+reviewed = f"is:pr reviewed-by:{login} -author:{login}"
+merged = f"is:pr author:{login} is:merged"
+opened = f"is:pr author:{login} is:open"
+
+
+class Activity(NamedTuple):
+    """A public event linked to its pull request or submitted review."""
+
+    date: str
+    label: str
+    number: int
+    title: str
+    review_id: int | None = None
 
 
 def api(endpoint, *options):
     return json.loads(subprocess.check_output(["gh", "api", *options, endpoint]))
 
 
+def search(query, page=1, sort="updated", limit=100):
+    params = urlencode(dict(q=f"repo:{repo} {query}", sort=sort, order="desc", per_page=limit, page=page))
+    result = api(f"search/issues?{params}")
+    if result["incomplete_results"]:
+        raise RuntimeError("Incomplete GitHub search")
+    return result
+
+
 def latest_reviews():
-    latest = []
+    latest = {}
     for page in range(1, 11):
-        params = urlencode(dict(q=query, sort="updated", order="desc", per_page=100, page=page))
-        result = api(f"search/issues?{params}")
-        if result["incomplete_results"]:
-            raise RuntimeError("Incomplete GitHub search")
+        result = search(reviewed, page)
         for pr in result["items"]:
             # A PR's last update bounds the submission time of its reviews.
-            if len(latest) == 2 and pr["updated_at"] < latest[-1][0]:
-                return result["total_count"], latest
+            if len(latest) == 2 and pr["updated_at"] < min(item.date for item in latest.values()):
+                return result["total_count"], latest.values()
             url = f"repos/{repo}/pulls/{pr['number']}/reviews?per_page=100"
-            batches = api(url, "--paginate", "--slurp")
-            published = []
-            for batch in batches:
+            for batch in api(url, "--paginate", "--slurp"):
                 for review in batch:
                     if (review.get("user") or {}).get("login") != login:
                         continue
-                    if review.get("submitted_at") and review["state"] != "PENDING":
-                        published.append((
-                            review["submitted_at"], review["id"], pr["number"],
-                            pr["title"], review["state"],
-                        ))
-            if published:
-                latest = sorted([*latest, max(published)], reverse=True)[:2]
+                    if not review.get("submitted_at") or review["state"] not in ("COMMENTED", "CHANGES_REQUESTED", "APPROVED"):
+                        continue
+                    label = "approved" if review["state"] == "APPROVED" else "reviewed"
+                    event = Activity(review["submitted_at"], label, pr["number"], pr["title"], review["id"])
+                    if label not in latest or event.date >= latest[label].date:
+                        latest[label] = event
         if len(result["items"]) < 100:
             break
-    if len(latest) < 2:
-        raise RuntimeError("Fewer than two public reviews returned")
+    return result["total_count"], latest.values()
+
+
+def latest_merge_event():
+    latest = None
+    for page in range(1, 11):
+        result = search(merged, page)
+        for pr in result["items"]:
+            if latest and pr["updated_at"] < latest.date:
+                return result["total_count"], latest
+            date = pr["pull_request"].get("merged_at")
+            if not date:
+                date = api(f"repos/{repo}/pulls/{pr['number']}")["merged_at"]
+            if date and (not latest or date > latest.date):
+                latest = Activity(date, "merged", pr["number"], pr["title"])
+        if len(result["items"]) < 100:
+            break
     return result["total_count"], latest
 
 
-def card(position, review):
-    _, review_id, number, title, state = review
+def latest_pulls():
+    count, latest_merge = latest_merge_event()
+    events = [latest_merge] if latest_merge else []
+    for pr in search(opened, sort="created", limit=1)["items"]:
+        events.append(Activity(pr["created_at"], "opened", pr["number"], pr["title"]))
+    return count, events
+
+
+bubble = '<path d="M31 29h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38l-7 5v-5a3 3 0 0 1-3-3V32a3 3 0 0 1 3-3Z"/>'
+icons = {
+    "reviewed": bubble + '<path d="M34 37h12m-12 5h7"/>',
+    "approved": bubble + '<path d="m34 40 4 4 8-8"/>',
+    "opened": '<circle cx="32" cy="30" r="3"/><circle cx="32" cy="50" r="3"/><circle cx="48" cy="50" r="3"/><path d="M32 33v14m16 0V35a5 5 0 0 0-5-5h-5m4-4-4 4 4 4"/>',
+    "merged": '<circle cx="32" cy="30" r="3"/><circle cx="32" cy="50" r="3"/><circle cx="49" cy="43" r="3"/><path d="M32 33v14m0-14c0 7 7 10 14 10"/>',
+}
+
+
+def card(file, event):
+    _, label, number, title, review_id = event
     title = re.sub(r"\s+\(#\d+\)$", "", " ".join(title.split()))
     lines = wrap(title, width=35, max_lines=2, placeholder="…")
     if len(lines) == 2 and len(lines[1]) < 12:
         lines = wrap(title, width=27, max_lines=2, placeholder="…")
-    label = "Approved" if state == "APPROVED" else "Reviewed"
-    icon = '<path d="m34 40 4 4 8-8"/>' if state == "APPROVED" else '<path d="M34 37h12m-12 5h7"/>'
     text = []
     for i, line in enumerate(lines):
         y = (48 if len(lines) > 1 else 55) + i * 17
@@ -66,7 +111,6 @@ def card(position, review):
         fit = ' textLength="240" lengthAdjust="spacingAndGlyphs"' if length > 240 else ''
         text.append(f'<text x="80" y="{y}" class="heading"{fit}>{escape(line)}</text>')
 
-    file = f"review-{position}.svg"
     Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="80" viewBox="0 0 336 80" role="img" aria-labelledby="title">
   <title id="title">{escape(title)} · Jellyfin Web #{number}</title>
   <style>
@@ -80,27 +124,37 @@ def card(position, review):
   <rect x=".5" y=".5" width="335" height="79" rx="9" class="edge" fill="none"/>
   <rect x="16" y="16" width="48" height="48" rx="12" class="wash"/>
   <g class="icon" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M31 29h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38l-7 5v-5a3 3 0 0 1-3-3V32a3 3 0 0 1 3-3Z"/>
-    {icon}
+    {icons[label]}
   </g>
-  <text x="80" y="{28 if len(lines) > 1 else 34}" class="sub">{label} · #{number}</text>
+  <text x="80" y="{28 if len(lines) > 1 else 34}" class="sub">Latest {label} · #{number}</text>
   {"".join(text)}
 </svg>
 """)
-    url = f"https://github.com/{repo}/pull/{number}#pullrequestreview-{review_id}"
+    url = f"https://github.com/{repo}/pull/{number}"
+    if review_id:
+        url += f"#pullrequestreview-{review_id}"
     print(f"{label} #{number}: {url}")
     alt = re.sub(r"[^\w ,.-]", "", title)
     version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
     image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
-    return f"[![{alt}, {label.lower()} #{number}]({image})]({url})"
+    return f"[![{alt}, latest {label} #{number}]({image})]({url})"
 
 
-count, reviews = latest_reviews()
+def section(prefix, query, verb, count, events):
+    noun = "pull request" if count == 1 else "pull requests"
+    link = f"https://github.com/{repo}/pulls?{urlencode({'q': query})}"
+    heading = f"**[Jellyfin Web](https://github.com/{repo})** &nbsp;·&nbsp; [{count} {noun} {verb} ↗]({link})"
+    ordered = sorted(events, key=lambda event: event.date, reverse=True)
+    cards = [card(f"{prefix}-{i}.svg", event) for i, event in enumerate(ordered, 1)]
+    return heading + "\n\n" + "&emsp;&thinsp;".join(cards)
+
+
+reviews = section("review", reviewed, "reviewed", *latest_reviews())
+pulls = section("pull", merged, "merged", *latest_pulls())
 readme = Path("README.md")
-body = re.sub(r"\d+ pull requests reviewed", f"{count} pull requests reviewed", readme.read_text())
-cards = "&emsp;&thinsp;".join(card(i, review) for i, review in enumerate(reviews, start=1))
-row = r"(?m)^\[!\[.*\.svg(?:\?v=[0-9a-f]+)?\)\]\(https://github.com/jellyfin/jellyfin-web/pull/.*$"
-body, changed = re.subn(row, cards, body)
-if changed != 1:
-    raise RuntimeError("Expected one row of review cards")
-readme.write_text(body)
+body = readme.read_text()
+row = r"(?m)^\*\*\[Jellyfin Web\]\(https://github\.com/jellyfin/jellyfin-web\)\*\* .*\n\n\[!\[.*$"
+remaining, count = re.subn(row, "", body)
+if count not in (1, 2) or remaining.strip():
+    raise RuntimeError("Unexpected profile content")
+readme.write_text(f"{reviews}\n\n{pulls}\n")
