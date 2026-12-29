@@ -1,5 +1,6 @@
 """Show the latest published Jellyfin Web reviews on my GitHub profile."""
 
+import hashlib
 import json
 import os
 import re
@@ -89,14 +90,15 @@ def card(position, review):
     url = f"https://github.com/{repo}/pull/{number}#pullrequestreview-{review_id}"
     print(f"{label} #{number}: {url}")
     alt = re.sub(r"[^\w ,.-]", "", title)
-    return f"[![{alt}, {label.lower()} #{number}]({file})]({url})"
+    version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
+    return f"[![{alt}, {label.lower()} #{number}]({file}?v={version})]({url})"
 
 
 count, reviews = latest_reviews()
 readme = Path("README.md")
 body = re.sub(r"\d+ pull requests reviewed", f"{count} pull requests reviewed", readme.read_text())
 cards = "&emsp;&thinsp;".join(card(i, review) for i, review in enumerate(reviews, start=1))
-row = r"(?m)^\[!\[.*\.svg\)\]\(https://github.com/jellyfin/jellyfin-web/pull/.*$"
+row = r"(?m)^\[!\[.*\.svg(?:\?v=[0-9a-f]+)?\)\]\(https://github.com/jellyfin/jellyfin-web/pull/.*$"
 body, changed = re.subn(row, cards, body)
 if changed != 1:
     raise RuntimeError("Expected one row of review cards")
