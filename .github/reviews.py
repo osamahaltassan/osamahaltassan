@@ -156,6 +156,10 @@ icons = {
 }
 
 
+def link_text(title):
+    return re.sub(r"[\\[\]*_`~<>&@]", lambda m: f"&#{ord(m[0])};", " ".join(title.split()))
+
+
 def card(file, event):
     when, label, number, title, _ = event
     caption = "Latest opened" if label == "reported" else f"Latest {label}"
@@ -191,7 +195,7 @@ def card(file, event):
   {"".join(text)}
 </svg>
 """)
-    alt = re.sub(r"[^\w ,.-]", "", title)
+    alt = link_text(title)
     version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
     image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
     return f"[![{alt}, {caption.lower()} #{number}]({image})]({event.url})"
@@ -218,7 +222,7 @@ def search_link(query):
 def history(title, events):
     lines = [f"## {title}", ""]
     for event in events:
-        name = re.sub(r"[^\w ,.'?!:()/-]", "", " ".join(event.title.split()))
+        name = link_text(event.title)
         lines.append(f"- {event.date[:10]} · [#{event.number} {name}]({event.url})")
     return "\n".join(lines)
 
