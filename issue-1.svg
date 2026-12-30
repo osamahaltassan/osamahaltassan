@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="336" height="80" viewBox="0 0 336 80" role="img" aria-labelledby="title">
-  <title id="title">Display language Auto stays in English when the browser language has no region, like Bulgarian · Jellyfin Web #8999</title>
+  <title id="title">Jellyfin Web gets stuck on the logo without an error · Jellyfin Web #9033</title>
   <style>
     .edge{stroke:#d1d9e0}.heading{fill:#1f2328}.sub{fill:#59636e}.icon{stroke:#5964bd}.wash{fill:#f1f3fd}
     @media(prefers-color-scheme:dark){
@@ -13,6 +13,6 @@
   <g class="icon" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <circle cx="40" cy="40" r="12"/><circle cx="40" cy="40" r="2" fill="#858cdc"/>
   </g>
-  <text x="80" y="28" class="sub">Latest opened · #8999</text>
-  <text x="80" y="48" class="heading">Display language Auto stays in</text><text x="80" y="65" class="heading">English when the browser language…</text>
+  <text x="80" y="28" class="sub">Latest opened · #9033</text>
+  <text x="80" y="48" class="heading">Jellyfin Web gets stuck on the logo</text><text x="80" y="65" class="heading">without an error</text>
 </svg>

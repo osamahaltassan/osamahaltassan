@@ -1,14 +1,5 @@
 # [Jellyfin Web](https://github.com/jellyfin/jellyfin-web)
 
-## Approvals
-
-- 2026-12-23 · [#8821 Ignore test files in dynamic imports](https://github.com/jellyfin/jellyfin-web/pull/8821#pullrequestreview-6199015995)
-- 2026-12-23 · [#8829 Remove expose-loader](https://github.com/jellyfin/jellyfin-web/pull/8829#pullrequestreview-6202490660)
-- 2026-12-23 · [#8941 Fix stuck submit on library editor](https://github.com/jellyfin/jellyfin-web/pull/8941#pullrequestreview-6314893550)
-- 2026-12-03 · [#8861 Fix base64 encoding user images for upload](https://github.com/jellyfin/jellyfin-web/pull/8861#pullrequestreview-5962498632)
-- 2026-12-02 · [#8862 Fix lint warnings](https://github.com/jellyfin/jellyfin-web/pull/8862#pullrequestreview-6117096700)
-- 2026-11-18 · [#8857 Refactor SectionContainer to use swiper based scroller](https://github.com/jellyfin/jellyfin-web/pull/8857#pullrequestreview-5948553035)
-
 ## Issue comments
 
 - 2026-12-23 · [#1012 Errors in editing library should produce an error message](https://github.com/jellyfin/jellyfin-web/issues/1012#issuecomment-6834380639)
