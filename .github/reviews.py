@@ -5,8 +5,6 @@ import json
 import os
 import re
 import subprocess
-from datetime import date
-from functools import cache
 from html import escape
 from pathlib import Path
 from textwrap import wrap
@@ -67,7 +65,6 @@ def contributions(path):
                 yield entry
 
 
-@cache
 def reviews_for(number):
     return [entry for entry in contributions(f"pulls/{number}/reviews")
             if entry.get("submitted_at") and entry["state"] in ("COMMENTED", "CHANGES_REQUESTED", "APPROVED")]
@@ -93,20 +90,6 @@ def latest_reviews():
 
 def merge_date(pr):
     return pr["pull_request"].get("merged_at") or api(f"repos/{repo}/pulls/{pr['number']}")["merged_at"]
-
-
-def merged_approvals():
-    for pr in results(f"{reviewed} is:merged"):
-        merged_at = merge_date(pr)
-        if not merged_at:
-            continue
-        decisions = [r for r in reviews_for(pr["number"])
-                     if r["state"] != "COMMENTED" and r["submitted_at"] <= merged_at]
-        if decisions:
-            last = max(decisions, key=lambda r: (r["submitted_at"], r["id"]))
-            if last["state"] == "APPROVED":
-                yield Activity(merged_at, "accepted", pr["number"], pr["title"],
-                               f"#pullrequestreview-{last['id']}")
 
 
 def closed_issues():
@@ -139,16 +122,16 @@ def latest_merge_event():
 def latest_pulls():
     count, latest_merge = latest_merge_event()
     events = [latest_merge] if latest_merge else []
-    for pr in search(opened, sort="created", limit=1)["items"]:
+    open_prs = search(opened, sort="created", limit=1)
+    for pr in open_prs["items"]:
         events.append(Activity(pr["created_at"], "opened", pr["number"], pr["title"]))
-    return count, events
+    return count, open_prs["total_count"], events
 
 
 bubble = '<path d="M31 29h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38l-7 5v-5a3 3 0 0 1-3-3V32a3 3 0 0 1 3-3Z"/>'
 icons = {
     "reported": '<circle cx="40" cy="40" r="12"/><circle cx="40" cy="40" r="2" fill="#858cdc"/>',
     "closed": '<circle cx="40" cy="40" r="12"/><path d="m34 40 4 4 8-8"/>',
-    "accepted": '<circle cx="31" cy="30" r="3"/><circle cx="31" cy="50" r="3"/><path d="M31 33v14m6-7 5 5 10-11"/>',
     "reviewed": bubble + '<path d="M34 37h12m-12 5h7"/>',
     "approved": bubble + '<path d="m34 40 4 4 8-8"/>',
     "opened": '<circle cx="32" cy="30" r="3"/><circle cx="32" cy="50" r="3"/><circle cx="48" cy="50" r="3"/><path d="M32 33v14m16 0V35a5 5 0 0 0-5-5h-5m4-4-4 4 4 4"/>',
@@ -161,10 +144,8 @@ def link_text(title):
 
 
 def card(file, event):
-    when, label, number, title, _ = event
+    _, label, number, title, _ = event
     caption = "Latest opened" if label == "reported" else f"Latest {label}"
-    if label == "accepted":
-        caption = date.fromisoformat(when[:10]).strftime("Merged %b %-d, %Y")
     title = re.sub(r"\s+\(#\d+\)$", "", " ".join(title.split()))
     lines = wrap(title, width=35, max_lines=2, placeholder="…")
     if len(lines) == 2 and len(lines[1]) < 12:
@@ -232,32 +213,30 @@ body = readme.read_text()
 heading = f"### [Jellyfin Web]({project})"
 row = r"(?m)^(?:\*\*\[Jellyfin Web\].*|\[\d+ .*↗\]\(https://github\.com/.*)\n\n\[!\[.*$"
 remaining, count = re.subn(row, "", body.removeprefix(heading))
-if count not in (2, 4) or remaining.strip():
+if count not in (3, 4) or remaining.strip():
     raise RuntimeError("Unexpected profile content")
 
 review_count, reviews = latest_reviews()
-approvals = newest(merged_approvals())
-merge_count, pulls = latest_pulls()
+merge_count, open_count, pulls = latest_pulls()
 closed = newest(closed_issues())
 reports = search(reported, sort="created", limit=1)
 issues = closed[:1] + [Activity(i["created_at"], "reported", i["number"], i["title"]) for i in reports["items"]]
 
 details = f"{profile}/blob/main/.github/activity.md"
 review_link = count_link(review_count, "pull request", "reviewed", search_link(reviewed))
-approval_link = count_link(len(approvals), "merged pull request", "I approved", f"{details}#approvals")
 merge_link = count_link(merge_count, "pull request", "merged", search_link(merged))
+open_link = f"[{open_count} open ↗]({search_link(opened)})"
 closed_link = count_link(len(closed), "closed issue", "I helped with", f"{details}#issue-comments")
 report_link = count_link(reports["total_count"], "issue", "opened", search_link(reported))
 
 sections = [
     heading,
     section("review", review_link, reviews),
-    section("approval", approval_link, approvals),
-    section("pull", merge_link, pulls),
+    section("pull", f"{merge_link} &nbsp;·&nbsp; {open_link}", pulls),
     section("issue", f"{closed_link} &nbsp;·&nbsp; {report_link}", issues),
 ]
 readme.write_text("\n\n".join(sections) + "\n")
 Path(".github/activity.md").write_text(
     f"# [Jellyfin Web]({project})\n\n"
-    + history("Approvals", approvals) + "\n\n" + history("Issue comments", closed) + "\n"
+    + history("Issue comments", closed) + "\n"
 )
