@@ -16,13 +16,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Find the latest public reviews and pull requests
+      - name: Refresh public Jellyfin Web activity
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/reviews.py
       - name: Publish changes together
         run: |
-          git add README.md *.svg
+          git add README.md .github/activity.md *.svg
           if git diff --cached --quiet; then
             echo "Profile already up to date."
             exit 0
