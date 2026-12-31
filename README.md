@@ -1,8 +1,8 @@
 ### [Jellyfin Web](https://github.com/jellyfin/jellyfin-web)
 
-[73 pull requests reviewed ↗](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+reviewed-by%3Aosamahaltassan+-author%3Aosamahaltassan)
+[86 pull requests reviewed ↗](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+reviewed-by%3Aosamahaltassan+-author%3Aosamahaltassan)
 
-[![Fix early OK in Manage library overwriting saved settings, latest reviewed #8967](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/review-1.svg?v=b62e89ced7c4)](https://github.com/jellyfin/jellyfin-web/pull/8967#pullrequestreview-6560025950)&emsp;&thinsp;[![Fix horizontal scrollers moving during vertical trackpad scrolling, latest approved #8940](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/review-2.svg?v=1ad02fd06b12)](https://github.com/jellyfin/jellyfin-web/pull/8940#pullrequestreview-6549820245)
+[![Replace &#95;&#95;WEBPACK&#95;SERVER&#95;&#95; and use url loader for hls worker, latest approved #8989](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/review-1.svg?v=60d5d47765aa)](https://github.com/jellyfin/jellyfin-web/pull/8989#pullrequestreview-6574053638)&emsp;&thinsp;[![Add sleep timer for audio playback, latest reviewed #9019](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/review-2.svg?v=b43e4d760188)](https://github.com/jellyfin/jellyfin-web/pull/9019#pullrequestreview-6567582109)
 
 [1 pull request merged ↗](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan+is%3Amerged) &nbsp;·&nbsp; [3 open ↗](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan+is%3Aopen)
 
