@@ -5,21 +5,23 @@ import json
 import os
 import re
 import subprocess
+from datetime import date, datetime, timezone
 from html import escape
 from pathlib import Path
-from textwrap import wrap
 from typing import NamedTuple
 from urllib.parse import urlencode
 
 repo = "jellyfin/jellyfin-web"
 login = os.environ["GITHUB_REPOSITORY_OWNER"]
 reviewed = f"is:pr reviewed-by:{login} -author:{login}"
+authored = f"is:pr author:{login}"
 merged = f"is:pr author:{login} is:merged"
 opened = f"is:pr author:{login} is:open"
 reported = f"is:issue author:{login}"
 helped = f"is:issue is:closed commenter:{login} -author:{login}"
 profile = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
 project = f"https://github.com/{repo}"
+today = datetime.now(timezone.utc).date()
 
 
 class Activity(NamedTuple):
@@ -87,6 +89,7 @@ query($q: String!, $login: String!, $cursor: String) {
 def review_activity():
     latest = {}
     approvals = []
+    earliest = None
     cursor = None
     total = 0
     for _ in range(10):
@@ -103,8 +106,11 @@ def review_activity():
                 continue
             reviews = [r for r in pr["reviews"]["nodes"] if r and r.get("submittedAt")]
             for review in reviews:
+                when = review["submittedAt"]
+                if not earliest or when < earliest:
+                    earliest = when
                 label = "approved" if review["state"] == "APPROVED" else "reviewed"
-                event = Activity(review["submittedAt"], label, pr["number"], pr["title"],
+                event = Activity(when, label, pr["number"], pr["title"],
                                  f"#pullrequestreview-{review['databaseId']}")
                 if label not in latest or event.date >= latest[label].date:
                     latest[label] = event
@@ -117,7 +123,7 @@ def review_activity():
         if not result["pageInfo"]["hasNextPage"]:
             if total > 1000:
                 raise RuntimeError("Search exceeded GitHub's result limit")
-            return total, latest.values(), newest(approvals)
+            return total, latest.values(), newest(approvals), earliest
         cursor = result["pageInfo"]["endCursor"]
     raise RuntimeError("Search exceeded GitHub's result limit")
 
@@ -145,9 +151,9 @@ def latest_merge_event():
         for pr in result["items"]:
             if latest and pr["updated_at"] < latest.date:
                 return result["total_count"], latest
-            date = merge_date(pr)
-            if date and (not latest or date > latest.date):
-                latest = Activity(date, "merged", pr["number"], pr["title"])
+            date_str = merge_date(pr)
+            if date_str and (not latest or date_str > latest.date):
+                latest = Activity(date_str, "merged", pr["number"], pr["title"])
         if len(result["items"]) < 100:
             break
     return result["total_count"], latest
@@ -162,14 +168,30 @@ def latest_pulls():
     return count, open_prs["total_count"], events
 
 
-bubble = '<path d="M31 29h18a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H38l-7 5v-5a3 3 0 0 1-3-3V32a3 3 0 0 1 3-3Z"/>'
+tones = {
+    "blue": ("#0969da", "#ddf4ff", "#4493f8", "#13233a"),
+    "green": ("#1a7f37", "#dafbe1", "#3fb950", "#12281c"),
+    "purple": ("#8250df", "#fbefff", "#ab7df8", "#221a35"),
+    "neutral": ("#1f2328", "#f6f8fa", "#f0f6fc", "#151b23"),
+}
+
+card_styles = {
+    "approved": ("Approved", "green"),
+    "reviewed": ("Reviewed", "blue"),
+    "opened": ("PR opened", "green"),
+    "merged": ("PR merged", "purple"),
+    "reported": ("Issue opened", "green"),
+    "closed": ("Issue helped", "purple"),
+}
+
+bubble = '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
 icons = {
-    "reported": '<circle cx="40" cy="40" r="12"/><circle cx="40" cy="40" r="2" fill="#858cdc"/>',
-    "closed": '<circle cx="40" cy="40" r="12"/><path d="m34 40 4 4 8-8"/>',
-    "reviewed": bubble + '<path d="M34 37h12m-12 5h7"/>',
-    "approved": bubble + '<path d="m34 40 4 4 8-8"/>',
-    "opened": '<circle cx="32" cy="30" r="3"/><circle cx="32" cy="50" r="3"/><circle cx="48" cy="50" r="3"/><path d="M32 33v14m16 0V35a5 5 0 0 0-5-5h-5m4-4-4 4 4 4"/>',
-    "merged": '<circle cx="32" cy="30" r="3"/><circle cx="32" cy="50" r="3"/><circle cx="49" cy="43" r="3"/><path d="M32 33v14m0-14c0 7 7 10 14 10"/>',
+    "approved": bubble + '<path d="m9 10 2 2 4-4"/>',
+    "reviewed": bubble + '<path d="M8 9h8M8 13h5"/>',
+    "opened": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v6m12 0V9a3 3 0 0 0-3-3h-3m3-3-3 3 3 3"/>',
+    "merged": '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="15" r="3"/><path d="M6 9v6m0-6c0 4 4 6 9 6"/>',
+    "reported": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>',
+    "closed": '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-4.5"/>',
 }
 
 
@@ -177,56 +199,123 @@ def link_text(title):
     return re.sub(r"[\\[\]*_`~<>&@]", lambda m: f"&#{ord(m[0])};", " ".join(title.split()))
 
 
+def text_width(text):
+    return sum(12.5 if ord(c) > 255 or c in "MW@" else 8.8 if c.isupper() else 4.0 if c in " .,:;!'ilrt|/" else 7.4 for c in text)
+
+
+def wrap_title(title, max_width=246):
+    words = title.split()
+    lines = []
+    current = ""
+    for i, word in enumerate(words):
+        candidate = f"{current} {word}".strip()
+        if not current or text_width(candidate) <= max_width:
+            current = candidate
+        elif len(lines) == 0:
+            lines.append(current)
+            current = word
+        else:
+            truncated = current
+            while truncated and text_width(truncated + "…") > max_width:
+                truncated = truncated[:-1].rstrip()
+            lines.append(truncated + "…")
+            return lines
+    if current:
+        if text_width(current) > max_width:
+            while current and text_width(current + "…") > max_width:
+                current = current[:-1].rstrip()
+            current += "…"
+        lines.append(current)
+    return lines
+
+
+def short_date(iso):
+    when = date.fromisoformat(iso[:10])
+    fmt = "%b %-d" if when.year == today.year else "%b %-d, %Y"
+    return when.strftime(fmt)
+
+
+def format_rate(count, earliest_iso):
+    if count == 0:
+        return "0 per day"
+    days = max(1, (today - date.fromisoformat(earliest_iso[:10])).days + 1) if earliest_iso else 1
+    rate = count / days
+    text = f"{rate:.1f}".rstrip("0").rstrip(".")
+    return "<0.1 per day" if text == "0" else f"{text} per day"
+
+
+def image_link(file, alt, url):
+    version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
+    image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
+    return f"[![{link_text(alt)}]({image})]({url})"
+
+
+def kpi_tile(file, value, label, detail, tone, url):
+    light_fg, _, dark_fg, _ = tones[tone]
+    Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="162" height="86" viewBox="0 0 162 86" role="img" aria-labelledby="title">
+  <title id="title">{escape(f"{value} {label} ({detail})")}</title>
+  <style>
+    .bg{{fill:#f6f8fa;stroke:#d1d9e0}}.num{{fill:{light_fg}}}.label{{fill:#1f2328}}.sub{{fill:#59636e}}
+    @media(prefers-color-scheme:dark){{
+      .bg{{fill:#151b23;stroke:#3d444d}}.num{{fill:{dark_fg}}}.label{{fill:#f0f6fc}}.sub{{fill:#9198a1}}
+    }}
+    text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
+    .num{{font-weight:700;font-size:22px}}
+    .label{{font-weight:600;font-size:12px}}
+  </style>
+  <rect x=".5" y=".5" width="161" height="85" rx="9" class="bg"/>
+  <text x="14" y="34" class="num">{escape(str(value))}</text>
+  <text x="148" y="25" text-anchor="end" class="sub">↗</text>
+  <text x="14" y="55" class="label">{escape(label)}</text>
+  <text x="14" y="72" class="sub">{escape(detail)}</text>
+</svg>
+""")
+    return image_link(file, f"{value} {label}, {detail}", url)
+
+
 def card(file, event):
-    _, label, number, title, _ = event
-    caption = "Latest opened" if label == "reported" else f"Latest {label}"
+    when, label, number, title, _ = event
+    caption, tone = card_styles[label]
+    light_fg, light_wash, dark_fg, dark_wash = tones[tone]
     title = re.sub(r"\s+\(#\d+\)$", "", " ".join(title.split()))
-    lines = wrap(title, width=35, max_lines=2, placeholder="…")
-    if len(lines) == 2 and len(lines[1]) < 12:
-        lines = wrap(title, width=27, max_lines=2, placeholder="…")
+    lines = wrap_title(title)
+    date_label = short_date(when)
     text = []
     for i, line in enumerate(lines):
         y = (48 if len(lines) > 1 else 55) + i * 17
-        length = sum(14 if ord(c) > 255 or c in "MW@" else 9 if c.isupper() else 4 if c in " .iltr" else 8 for c in line)
-        fit = ' textLength="240" lengthAdjust="spacingAndGlyphs"' if length > 240 else ''
-        text.append(f'<text x="80" y="{y}" class="heading"{fit}>{escape(line)}</text>')
+        text.append(f'<text x="62" y="{y}" class="heading">{escape(line)}</text>')
 
-    Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="336" height="80" viewBox="0 0 336 80" role="img" aria-labelledby="title">
+    Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="332" height="84" viewBox="0 0 332 84" role="img" aria-labelledby="title">
   <title id="title">{escape(title)} · Jellyfin Web #{number}</title>
   <style>
-    .edge{{stroke:#d1d9e0}}.heading{{fill:#1f2328}}.sub{{fill:#59636e}}.icon{{stroke:#5964bd}}.wash{{fill:#f1f3fd}}
+    .edge{{stroke:#d1d9e0}}.heading{{fill:#1f2328}}.sub{{fill:#59636e}}.tag{{fill:{light_fg}}}.icon{{stroke:{light_fg};color:{light_fg}}}.wash{{fill:{light_wash}}}
     @media(prefers-color-scheme:dark){{
-      .edge{{stroke:#3d444d}}.heading{{fill:#f0f6fc}}.sub{{fill:#a5aeb9}}.icon{{stroke:#afb8ff}}.wash{{fill:#222840}}
+      .edge{{stroke:#3d444d}}.heading{{fill:#f0f6fc}}.sub{{fill:#9198a1}}.tag{{fill:{dark_fg}}}.icon{{stroke:{dark_fg};color:{dark_fg}}}.wash{{fill:{dark_wash}}}
     }}
-    text{{font:12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
-    .heading{{font-weight:600;font-size:14px}}
+    text{{font:11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
+    .tag{{font-weight:600}}
+    .heading{{font-weight:600;font-size:13px}}
   </style>
-  <rect x=".5" y=".5" width="335" height="79" rx="9" class="edge" fill="none"/>
-  <rect x="16" y="16" width="48" height="48" rx="12" class="wash"/>
-  <g class="icon" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <rect x=".5" y=".5" width="331" height="83" rx="9" class="edge" fill="none"/>
+  <rect x="14" y="24" width="36" height="36" rx="8" class="wash"/>
+  <g transform="translate(23 33) scale(0.75)" class="icon" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none">
     {icons[label]}
   </g>
-  <text x="80" y="{28 if len(lines) > 1 else 34}" class="sub">{caption} · #{number}</text>
+  <text x="62" y="{28 if len(lines) > 1 else 34}"><tspan class="tag">{escape(caption)}</tspan><tspan class="sub"> · #{number}</tspan></text>
+  <text x="318" y="{28 if len(lines) > 1 else 34}" text-anchor="end" class="sub">{escape(date_label)}</text>
   {"".join(text)}
 </svg>
 """)
-    alt = link_text(title)
-    version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
-    image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
-    return f"[![{alt}, {caption.lower()} #{number}]({image})]({event.url})"
+    return image_link(file, f"{title}, {caption.lower()} #{number}", event.url)
 
 
 def newest(events):
     return sorted(events, key=lambda event: event.date, reverse=True)
 
 
-def section(prefix, heading, events):
+def card_row(prefix, events):
     cards = [card(f"{prefix}-{i}.svg", event) for i, event in enumerate(newest(events)[:2], 1)]
-    return heading + "\n\n" + "&emsp;&thinsp;".join(cards)
-
-
-def count_link(count, noun, phrase, url):
-    return f"[{count} {noun}{'' if count == 1 else 's'} {phrase} ↗]({url})"
+    return "&ensp;".join(cards)
 
 
 def search_link(query):
@@ -245,30 +334,37 @@ def history(title, events):
 readme = Path("README.md")
 body = readme.read_text()
 heading = f"### [Jellyfin Web]({project})"
-row = r"(?m)^(?:\*\*\[Jellyfin Web\].*|\[\d+ .*↗\]\(https://github\.com/.*)\n\n\[!\[.*$"
-remaining, count = re.subn(row, "", body.removeprefix(heading))
-if count not in (3, 4) or remaining.strip():
+legacy_row = r"(?m)^(?:\*\*\[Jellyfin Web\].*|\[\d+ .*↗\]\(https://github\.com/.*)\n\n\[!\[.*$"
+current_row = r"(?m)^(?:#### Latest activity|\[!\[.*)\s*$"
+stripped = body.removeprefix(heading)
+legacy_remaining, legacy_count = re.subn(legacy_row, "", stripped)
+current_remaining, current_count = re.subn(current_row, "", stripped)
+if not ((legacy_count in (3, 4) and not legacy_remaining.strip())
+        or (current_count >= 4 and not current_remaining.strip())):
     raise RuntimeError("Unexpected profile content")
 
-review_count, reviews, approvals = review_activity()
+review_count, reviews, approvals, earliest_review = review_activity()
 merge_count, open_count, pulls = latest_pulls()
 closed = newest(closed_issues())
 reports = search(reported, sort="created", limit=1)
 issues = closed[:1] + [Activity(i["created_at"], "reported", i["number"], i["title"]) for i in reports["items"]]
 
 details = f"{profile}/blob/main/.github/activity.md"
-review_link = count_link(review_count, "pull request", "reviewed", search_link(reviewed))
-approved_link = f"[{len(approvals)} approved ↗]({details}#approvals)"
-merge_link = count_link(merge_count, "pull request", "merged", search_link(merged))
-open_link = f"[{open_count} open ↗]({search_link(opened)})"
-closed_link = count_link(len(closed), "closed issue", "I helped with", f"{details}#issue-comments")
-report_link = count_link(reports["total_count"], "issue", "opened", search_link(reported))
+approval_pct = round(len(approvals) / review_count * 100) if review_count else 0
+kpis = "&ensp;".join([
+    kpi_tile("kpi-1.svg", review_count, "PRs reviewed", format_rate(review_count, earliest_review), "blue", search_link(reviewed)),
+    kpi_tile("kpi-2.svg", len(approvals), "Approved", f"{approval_pct}% of reviewed", "green", f"{details}#approvals"),
+    kpi_tile("kpi-3.svg", merge_count + open_count, "PRs authored", f"{merge_count} merged · {open_count} open", "purple", search_link(authored)),
+    kpi_tile("kpi-4.svg", len(closed) + reports["total_count"], "Issues", f"{len(closed)} helped · {reports['total_count']} opened", "neutral", f"{details}#issue-comments"),
+])
 
 sections = [
     heading,
-    section("review", f"{review_link} &nbsp;·&nbsp; {approved_link}", reviews),
-    section("pull", f"{merge_link} &nbsp;·&nbsp; {open_link}", pulls),
-    section("issue", f"{closed_link} &nbsp;·&nbsp; {report_link}", issues),
+    kpis,
+    "#### Latest activity",
+    card_row("review", reviews),
+    card_row("pull", pulls),
+    card_row("issue", issues),
 ]
 readme.write_text("\n\n".join(sections) + "\n")
 Path(".github/activity.md").write_text(
