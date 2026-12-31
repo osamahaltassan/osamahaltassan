@@ -1,6 +1,6 @@
 ### [Jellyfin Web](https://github.com/jellyfin/jellyfin-web)
 
-[86 pull requests reviewed ↗](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+reviewed-by%3Aosamahaltassan+-author%3Aosamahaltassan)
+[87 pull requests reviewed ↗](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+reviewed-by%3Aosamahaltassan+-author%3Aosamahaltassan) &nbsp;·&nbsp; [39 approved ↗](https://github.com/osamahaltassan/osamahaltassan/blob/main/.github/activity.md#approvals)
 
 [![Replace &#95;&#95;WEBPACK&#95;SERVER&#95;&#95; and use url loader for hls worker, latest approved #8989](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/review-1.svg?v=60d5d47765aa)](https://github.com/jellyfin/jellyfin-web/pull/8989#pullrequestreview-6574053638)&emsp;&thinsp;[![Add sleep timer for audio playback, latest reviewed #9019](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/review-2.svg?v=b43e4d760188)](https://github.com/jellyfin/jellyfin-web/pull/9019#pullrequestreview-6567582109)
 
