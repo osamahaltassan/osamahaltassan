@@ -1,17 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="162" height="86" viewBox="0 0 162 86" role="img" aria-labelledby="title">
-  <title id="title">24 Issues (14 helped · 10 opened)</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="141" height="54" viewBox="0 0 141 54" role="img" aria-labelledby="title">
+  <title id="title">24 Issues</title>
   <style>
-    .bg{fill:#f6f8fa;stroke:#d1d9e0}.num{fill:#1f2328}.label{fill:#1f2328}.sub{fill:#59636e}
+    .num{fill:#1f2328}.label{fill:#1f2328}.arrow{fill:#59636e}
     @media(prefers-color-scheme:dark){
-      .bg{fill:#151b23;stroke:#3d444d}.num{fill:#f0f6fc}.label{fill:#f0f6fc}.sub{fill:#9198a1}
+      .num{fill:#f0f6fc}.label{fill:#f0f6fc}.arrow{fill:#9198a1}
     }
     text{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .num{font-weight:700;font-size:22px}
     .label{font-weight:600;font-size:12px}
   </style>
-  <rect x=".5" y=".5" width="161" height="85" rx="9" class="bg"/>
-  <text x="14" y="34" class="num">24</text>
-  <text x="148" y="25" text-anchor="end" class="sub">↗</text>
-  <text x="14" y="55" class="label">Issues</text>
-  <text x="14" y="72" class="sub">14 helped · 10 opened</text>
+  <text x="0" y="26" class="num">24</text>
+  <text x="141" y="17" text-anchor="end" class="arrow">↗</text>
+  <text x="0" y="47" class="label">Issues</text>
 </svg>
