@@ -65,27 +65,61 @@ def contributions(path):
                 yield entry
 
 
-def reviews_for(number):
-    return [entry for entry in contributions(f"pulls/{number}/reviews")
-            if entry.get("submitted_at") and entry["state"] in ("COMMENTED", "CHANGES_REQUESTED", "APPROVED")]
+reviews_query = """
+query($q: String!, $login: String!, $cursor: String) {
+  search(query: $q, type: ISSUE, first: 100, after: $cursor) {
+    issueCount
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        number
+        title
+        reviews(last: 100, author: $login, states: [COMMENTED, CHANGES_REQUESTED, APPROVED]) {
+          nodes { databaseId state submittedAt }
+        }
+      }
+    }
+  }
+}
+"""
 
 
-def latest_reviews():
+def review_activity():
     latest = {}
-    for page in range(1, 11):
-        result = search(reviewed, page)
-        for pr in result["items"]:
-            if len(latest) == 2 and pr["updated_at"] < min(item.date for item in latest.values()):
-                return result["total_count"], latest.values()
-            for review in reviews_for(pr["number"]):
+    approvals = []
+    cursor = None
+    total = 0
+    for _ in range(10):
+        options = ["-f", f"query={reviews_query}", "-f", f"q=repo:{repo} {reviewed}", "-f", f"login={login}"]
+        if cursor:
+            options += ["-f", f"cursor={cursor}"]
+        response = api("graphql", *options)
+        if response.get("errors"):
+            raise RuntimeError(response["errors"][0]["message"])
+        result = response["data"]["search"]
+        total = result["issueCount"]
+        for pr in result["nodes"]:
+            if not pr:
+                continue
+            reviews = [r for r in pr["reviews"]["nodes"] if r and r.get("submittedAt")]
+            for review in reviews:
                 label = "approved" if review["state"] == "APPROVED" else "reviewed"
-                event = Activity(review["submitted_at"], label, pr["number"], pr["title"],
-                                 f"#pullrequestreview-{review['id']}")
+                event = Activity(review["submittedAt"], label, pr["number"], pr["title"],
+                                 f"#pullrequestreview-{review['databaseId']}")
                 if label not in latest or event.date >= latest[label].date:
                     latest[label] = event
-        if len(result["items"]) < 100:
-            break
-    return result["total_count"], latest.values()
+            decisions = [r for r in reviews if r["state"] != "COMMENTED"]
+            if decisions:
+                last = max(decisions, key=lambda r: (r["submittedAt"], r["databaseId"]))
+                if last["state"] == "APPROVED":
+                    approvals.append(Activity(last["submittedAt"], "approved", pr["number"], pr["title"],
+                                              f"#pullrequestreview-{last['databaseId']}"))
+        if not result["pageInfo"]["hasNextPage"]:
+            if total > 1000:
+                raise RuntimeError("Search exceeded GitHub's result limit")
+            return total, latest.values(), newest(approvals)
+        cursor = result["pageInfo"]["endCursor"]
+    raise RuntimeError("Search exceeded GitHub's result limit")
 
 
 def merge_date(pr):
@@ -216,7 +250,7 @@ remaining, count = re.subn(row, "", body.removeprefix(heading))
 if count not in (3, 4) or remaining.strip():
     raise RuntimeError("Unexpected profile content")
 
-review_count, reviews = latest_reviews()
+review_count, reviews, approvals = review_activity()
 merge_count, open_count, pulls = latest_pulls()
 closed = newest(closed_issues())
 reports = search(reported, sort="created", limit=1)
@@ -224,6 +258,7 @@ issues = closed[:1] + [Activity(i["created_at"], "reported", i["number"], i["tit
 
 details = f"{profile}/blob/main/.github/activity.md"
 review_link = count_link(review_count, "pull request", "reviewed", search_link(reviewed))
+approved_link = f"[{len(approvals)} approved ↗]({details}#approvals)"
 merge_link = count_link(merge_count, "pull request", "merged", search_link(merged))
 open_link = f"[{open_count} open ↗]({search_link(opened)})"
 closed_link = count_link(len(closed), "closed issue", "I helped with", f"{details}#issue-comments")
@@ -231,12 +266,12 @@ report_link = count_link(reports["total_count"], "issue", "opened", search_link(
 
 sections = [
     heading,
-    section("review", review_link, reviews),
+    section("review", f"{review_link} &nbsp;·&nbsp; {approved_link}", reviews),
     section("pull", f"{merge_link} &nbsp;·&nbsp; {open_link}", pulls),
     section("issue", f"{closed_link} &nbsp;·&nbsp; {report_link}", issues),
 ]
 readme.write_text("\n\n".join(sections) + "\n")
 Path(".github/activity.md").write_text(
     f"# [Jellyfin Web]({project})\n\n"
-    + history("Issue comments", closed) + "\n"
+    + history("Approvals", approvals) + "\n\n" + history("Issue comments", closed) + "\n"
 )
