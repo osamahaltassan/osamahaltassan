@@ -244,35 +244,43 @@ def format_rate(count, earliest_iso):
     return "<0.1 per day" if text == "0" else f"{text} per day"
 
 
-def image_url(file):
-    version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
-    return f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
-
-
 def image_link(file, alt, url):
-    return f"[![{link_text(alt)}]({image_url(file)})]({url})"
+    version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
+    image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
+    return f"[![{link_text(alt)}]({image})]({url})"
 
 
-def kpi_cell(file, value, label, sub_html, tone, url):
+def kpi_tile(name, value, label, tone, *parts):
+    """Draw one card, sliced side by side when its details link to different pages."""
     light_fg, _, dark_fg, _ = tones[tone]
-    Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="141" height="54" viewBox="0 0 141 54" role="img" aria-labelledby="title">
-  <title id="title">{escape(f"{value} {label}")}</title>
+    detail = " · ".join(text for text, _ in parts)
+    edges = [0, 68, 162] if len(parts) == 2 else [0, 162]
+    links = []
+    for index, (text, url) in enumerate(parts):
+        left, width = edges[index], edges[index + 1] - edges[index]
+        file = f"{name}{'ab'[index] if len(parts) == 2 else ''}.svg"
+        alt = f"{value} {label}, {text}"
+        Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="86" viewBox="{left} 0 {width} 86" role="img" aria-labelledby="title">
+  <title id="title">{escape(alt)}</title>
   <style>
-    .num{{fill:{light_fg}}}.label{{fill:#1f2328}}.arrow{{fill:#59636e}}
+    .bg{{fill:#f6f8fa;stroke:#d1d9e0}}.num{{fill:{light_fg}}}.label{{fill:#1f2328}}.sub{{fill:#59636e}}
     @media(prefers-color-scheme:dark){{
-      .num{{fill:{dark_fg}}}.label{{fill:#f0f6fc}}.arrow{{fill:#9198a1}}
+      .bg{{fill:#151b23;stroke:#3d444d}}.num{{fill:{dark_fg}}}.label{{fill:#f0f6fc}}.sub{{fill:#9198a1}}
     }}
     text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
     .num{{font-weight:700;font-size:22px}}
     .label{{font-weight:600;font-size:12px}}
   </style>
-  <text x="0" y="26" class="num">{escape(str(value))}</text>
-  <text x="141" y="17" text-anchor="end" class="arrow">↗</text>
-  <text x="0" y="47" class="label">{escape(label)}</text>
+  <rect x=".5" y=".5" width="161" height="85" rx="9" class="bg"/>
+  <text x="14" y="34" class="num">{escape(str(value))}</text>
+  <text x="148" y="25" text-anchor="end" class="sub">↗</text>
+  <text x="14" y="55" class="label">{escape(label)}</text>
+  <text x="14" y="72" class="sub">{escape(detail)}</text>
 </svg>
 """)
-    alt = escape(f"{value} {label}", quote=True)
-    return f'<td><a href="{url}"><img src="{image_url(file)}" alt="{alt}" width="141" height="54"></a><br><sub>{sub_html}</sub></td>'
+        links.append(image_link(file, alt, url))
+    # Ruby is the only inline markup GitHub keeps that stops a card wrapping between its slices.
+    return links[0] if len(links) == 1 else f"<ruby>{''.join(links)}<rt></rt></ruby>"
 
 
 def card(file, event):
@@ -354,30 +362,13 @@ issues = closed[:1] + [Activity(i["created_at"], "reported", i["number"], i["tit
 
 details = f"{profile}/blob/main/.github/activity.md"
 approval_pct = round(len(approvals) / review_count * 100) if review_count else 0
-kpis = "\n".join([
-    "<table>",
-    "<tr></tr>",
-    "<tr>",
-    kpi_cell("kpi-1.svg", review_count, "PRs reviewed", escape(format_rate(review_count, earliest_review)), "blue", search_link(reviewed)),
-    kpi_cell("kpi-2.svg", len(approvals), "Approved", f"{approval_pct}% of reviewed", "green", f"{details}#approvals"),
-    kpi_cell(
-        "kpi-3.svg",
-        merge_count + open_count,
-        "PRs authored",
-        f'<a href="{search_link(merged)}">{merge_count} merged</a> · <a href="{search_link(opened)}">{open_count} open</a>',
-        "purple",
-        search_link(authored),
-    ),
-    kpi_cell(
-        "kpi-4.svg",
-        len(closed) + reports["total_count"],
-        "Issues",
-        f'<a href="{details}#issue-comments">{len(closed)} helped</a> · <a href="{search_link(reported)}">{reports["total_count"]} opened</a>',
-        "neutral",
-        f"{details}#issue-comments",
-    ),
-    "</tr>",
-    "</table>",
+kpis = "&ensp;".join([
+    kpi_tile("kpi-1", review_count, "PRs reviewed", "blue", (format_rate(review_count, earliest_review), search_link(reviewed))),
+    kpi_tile("kpi-2", len(approvals), "Approved", "green", (f"{approval_pct}% of reviewed", f"{details}#approvals")),
+    kpi_tile("kpi-3", merge_count + open_count, "PRs authored", "purple",
+             (f"{merge_count} merged", search_link(merged)), (f"{open_count} open", search_link(opened))),
+    kpi_tile("kpi-4", len(closed) + reports["total_count"], "Issues", "neutral",
+             (f"{len(closed)} helped", f"{details}#issue-comments"), (f"{reports['total_count']} opened", search_link(reported))),
 ])
 
 sections = [

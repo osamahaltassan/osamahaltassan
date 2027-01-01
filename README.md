@@ -1,14 +1,6 @@
 ### [Jellyfin Web](https://github.com/jellyfin/jellyfin-web)
 
-<table>
-<tr></tr>
-<tr>
-<td><a href="https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+reviewed-by%3Aosamahaltassan+-author%3Aosamahaltassan"><img src="https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-1.svg?v=59d57edcffba" alt="87 PRs reviewed" width="141" height="54"></a><br><sub>1.6 per day</sub></td>
-<td><a href="https://github.com/osamahaltassan/osamahaltassan/blob/main/.github/activity.md#approvals"><img src="https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-2.svg?v=798bc870ec23" alt="40 Approved" width="141" height="54"></a><br><sub>46% of reviewed</sub></td>
-<td><a href="https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan"><img src="https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-3.svg?v=2ac10d936d02" alt="4 PRs authored" width="141" height="54"></a><br><sub><a href="https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan+is%3Amerged">1 merged</a> · <a href="https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan+is%3Aopen">3 open</a></sub></td>
-<td><a href="https://github.com/osamahaltassan/osamahaltassan/blob/main/.github/activity.md#issue-comments"><img src="https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-4.svg?v=9155e9fbfded" alt="24 Issues" width="141" height="54"></a><br><sub><a href="https://github.com/osamahaltassan/osamahaltassan/blob/main/.github/activity.md#issue-comments">14 helped</a> · <a href="https://github.com/jellyfin/jellyfin-web/issues?q=is%3Aissue+author%3Aosamahaltassan">10 opened</a></sub></td>
-</tr>
-</table>
+[![87 PRs reviewed, 1.6 per day](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-1.svg?v=78a44918dad6)](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+reviewed-by%3Aosamahaltassan+-author%3Aosamahaltassan)&ensp;[![40 Approved, 46% of reviewed](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-2.svg?v=ddd412e902d2)](https://github.com/osamahaltassan/osamahaltassan/blob/main/.github/activity.md#approvals)&ensp;<ruby>[![4 PRs authored, 1 merged](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-3a.svg?v=ae0f0312b087)](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan+is%3Amerged)[![4 PRs authored, 3 open](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-3b.svg?v=51cfb41af4e9)](https://github.com/jellyfin/jellyfin-web/pulls?q=is%3Apr+author%3Aosamahaltassan+is%3Aopen)<rt></rt></ruby>&ensp;<ruby>[![24 Issues, 14 helped](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-4a.svg?v=6933d01420cf)](https://github.com/osamahaltassan/osamahaltassan/blob/main/.github/activity.md#issue-comments)[![24 Issues, 10 opened](https://raw.githubusercontent.com/osamahaltassan/osamahaltassan/main/kpi-4b.svg?v=79f430dc347f)](https://github.com/jellyfin/jellyfin-web/issues?q=is%3Aissue+author%3Aosamahaltassan)<rt></rt></ruby>
 
 #### Latest activity
 
