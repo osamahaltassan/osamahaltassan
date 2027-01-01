@@ -15,6 +15,6 @@
     <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 9v6m12 0V9a3 3 0 0 0-3-3h-3m3-3-3 3 3 3"/>
   </g>
   <text x="62" y="28"><tspan class="tag">PR opened</tspan><tspan class="sub"> · #9018</tspan></text>
-  <text x="318" y="28" text-anchor="end" class="sub">Dec 28</text>
+  <text x="318" y="28" text-anchor="end" class="sub">Dec 28, 2026</text>
   <text x="62" y="48" class="heading">Avoid requesting the same item twice in</text><text x="62" y="65" class="heading">Now Playing</text>
 </svg>

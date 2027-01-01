@@ -15,6 +15,6 @@
     <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="15" r="3"/><path d="M6 9v6m0-6c0 4 4 6 9 6"/>
   </g>
   <text x="62" y="28"><tspan class="tag">PR merged</tspan><tspan class="sub"> · #8844</tspan></text>
-  <text x="318" y="28" text-anchor="end" class="sub">Dec 2</text>
+  <text x="318" y="28" text-anchor="end" class="sub">Dec 2, 2026</text>
   <text x="62" y="48" class="heading">Fix Next Up list showing other libraries</text><text x="62" y="65" class="heading">and broken paging</text>
 </svg>

@@ -15,6 +15,6 @@
     <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
   </g>
   <text x="62" y="28"><tspan class="tag">Issue opened</tspan><tspan class="sub"> · #9034</tspan></text>
-  <text x="318" y="28" text-anchor="end" class="sub">Dec 30</text>
+  <text x="318" y="28" text-anchor="end" class="sub">Dec 30, 2026</text>
   <text x="62" y="48" class="heading">XMLTV setup keeps loading after a</text><text x="62" y="65" class="heading">Jellyfin upgrade</text>
 </svg>

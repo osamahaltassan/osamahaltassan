@@ -15,6 +15,6 @@
     <circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-4.5"/>
   </g>
   <text x="62" y="28"><tspan class="tag">Issue helped</tspan><tspan class="sub"> · #1012</tspan></text>
-  <text x="318" y="28" text-anchor="end" class="sub">Dec 23</text>
+  <text x="318" y="28" text-anchor="end" class="sub">Dec 23, 2026</text>
   <text x="62" y="48" class="heading">Errors in editing library should produce</text><text x="62" y="65" class="heading">an error message</text>
 </svg>

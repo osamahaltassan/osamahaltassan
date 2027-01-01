@@ -15,6 +15,6 @@
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/>
   </g>
   <text x="62" y="28"><tspan class="tag">Approved</tspan><tspan class="sub"> · #8989</tspan></text>
-  <text x="318" y="28" text-anchor="end" class="sub">Dec 31</text>
+  <text x="318" y="28" text-anchor="end" class="sub">Dec 31, 2026</text>
   <text x="62" y="48" class="heading">Replace __WEBPACK_SERVER__ and</text><text x="62" y="65" class="heading">use url loader for hls worker</text>
 </svg>
