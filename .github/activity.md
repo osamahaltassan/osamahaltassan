@@ -2,6 +2,7 @@
 
 ## Approvals
 
+- 2027-01-01 · [#9027 Restore track selection when casting](https://github.com/jellyfin/jellyfin-web/pull/9027#pullrequestreview-6584775343)
 - 2026-12-31 · [#8989 Replace &#95;&#95;WEBPACK&#95;SERVER&#95;&#95; and use url loader for hls worker](https://github.com/jellyfin/jellyfin-web/pull/8989#pullrequestreview-6574053638)
 - 2026-12-31 · [#8939 Fix action sheet being cut off near the bottom of the screen](https://github.com/jellyfin/jellyfin-web/pull/8939#pullrequestreview-6573995058)
 - 2026-12-30 · [#8835 Update tsconfig and add node tsconfig](https://github.com/jellyfin/jellyfin-web/pull/8835#pullrequestreview-6567318783)

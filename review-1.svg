@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="332" height="84" viewBox="0 0 332 84" role="img" aria-labelledby="title">
-  <title id="title">Replace __WEBPACK_SERVER__ and use url loader for hls worker · Jellyfin Web #8989</title>
+  <title id="title">Restore track selection when casting · Jellyfin Web #9027</title>
   <style>
     .edge{stroke:#d1d9e0}.heading{fill:#1f2328}.sub{fill:#59636e}.tag{fill:#1a7f37}.icon{stroke:#1a7f37;color:#1a7f37}.wash{fill:#dafbe1}
     @media(prefers-color-scheme:dark){
@@ -14,7 +14,7 @@
   <g transform="translate(23 33) scale(0.75)" class="icon" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m9 10 2 2 4-4"/>
   </g>
-  <text x="62" y="28"><tspan class="tag">Approved</tspan><tspan class="sub"> · #8989</tspan></text>
-  <text x="318" y="28" text-anchor="end" class="sub">Dec 31, 2026</text>
-  <text x="62" y="48" class="heading">Replace __WEBPACK_SERVER__ and</text><text x="62" y="65" class="heading">use url loader for hls worker</text>
+  <text x="62" y="34"><tspan class="tag">Approved</tspan><tspan class="sub"> · #9027</tspan></text>
+  <text x="318" y="34" text-anchor="end" class="sub">Jan 1</text>
+  <text x="62" y="55" class="heading">Restore track selection when casting</text>
 </svg>
