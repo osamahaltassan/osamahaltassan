@@ -250,16 +250,21 @@ def image_link(file, alt, url):
     return f"[![{link_text(alt)}]({image})]({url})"
 
 
-def kpi_tile(name, value, label, tone, *parts):
-    """Draw one card, sliced side by side when its details link to different pages."""
+def kpi_tile(name, value, label, detail, tone, url, *parts):
+    """Draw one card. Each (count, caption, url) part becomes a column with its own link."""
     light_fg, _, dark_fg, _ = tones[tone]
-    detail = " · ".join(text for text, _ in parts)
-    edges = [0, 68, 162] if len(parts) == 2 else [0, 162]
+    columns = [(value, label, url)] + list(parts)
+    edges = [0, 62, 108, 162] if parts else [0, 162]
+    extra = "" if parts else '\n  <text x="148" y="25" text-anchor="end" class="sub">↗</text>'
+    for x, (count, caption, _) in zip((67, 112), parts):
+        extra += f"""
+  <text x="{x}" y="55" class="num part">{escape(str(count))}</text>
+  <text x="{x}" y="72" class="sub">{escape(caption)}</text>"""
     links = []
-    for index, (text, url) in enumerate(parts):
+    for index, (count, caption, target) in enumerate(columns):
         left, width = edges[index], edges[index + 1] - edges[index]
-        file = f"{name}{'ab'[index] if len(parts) == 2 else ''}.svg"
-        alt = f"{value} {label}, {text}"
+        file = f"{name}{'abc'[index] if parts else ''}.svg"
+        alt = f"{count} {caption}" if index else f"{value} {label}, {detail}"
         Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="86" viewBox="{left} 0 {width} 86" role="img" aria-labelledby="title">
   <title id="title">{escape(alt)}</title>
   <style>
@@ -269,18 +274,18 @@ def kpi_tile(name, value, label, tone, *parts):
     }}
     text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
     .num{{font-weight:700;font-size:22px}}
+    .part{{font-weight:600;font-size:15px}}
     .label{{font-weight:600;font-size:12px}}
   </style>
   <rect x=".5" y=".5" width="161" height="85" rx="9" class="bg"/>
   <text x="14" y="34" class="num">{escape(str(value))}</text>
-  <text x="148" y="25" text-anchor="end" class="sub">↗</text>
   <text x="14" y="55" class="label">{escape(label)}</text>
-  <text x="14" y="72" class="sub">{escape(detail)}</text>
+  <text x="14" y="72" class="sub">{escape(detail)}</text>{extra}
 </svg>
 """)
-        links.append(image_link(file, alt, url))
-    # Ruby is the only inline markup GitHub keeps that stops a card wrapping between its slices.
-    return links[0] if len(links) == 1 else f"<ruby>{''.join(links)}<rt></rt></ruby>"
+        links.append(image_link(file, alt, target))
+    # Ruby is the only inline markup GitHub keeps that stops a card wrapping between its columns.
+    return f"<ruby>{''.join(links)}<rt></rt></ruby>" if parts else links[0]
 
 
 def card(file, event):
@@ -333,11 +338,12 @@ def search_link(query):
     return f"{project}/{tab}?{urlencode({'q': query})}"
 
 
-def history(title, events):
+def history(title, events, notes=None):
     lines = [f"## {title}", ""]
     for event in events:
         name = link_text(event.title)
-        lines.append(f"- {event.date[:10]} · [#{event.number} {name}]({event.url})")
+        note = f"{notes[event.label]} · " if notes else ""
+        lines.append(f"- {event.date[:10]} · {note}[#{event.number} {name}]({event.url})")
     return "\n".join(lines)
 
 
@@ -357,18 +363,18 @@ if not ((legacy_count in (3, 4) and not legacy_remaining.strip())
 review_count, reviews, approvals, earliest_review = review_activity()
 merge_count, open_count, pulls = latest_pulls()
 closed = newest(closed_issues())
-reports = search(reported, sort="created", limit=1)
-issues = closed[:1] + [Activity(i["created_at"], "reported", i["number"], i["title"]) for i in reports["items"]]
+reports = newest(Activity(i["created_at"], "reported", i["number"], i["title"]) for i in results(reported))
+issues = closed[:1] + reports[:1]
 
 details = f"{profile}/blob/main/.github/activity.md"
 approval_pct = round(len(approvals) / review_count * 100) if review_count else 0
 kpis = "&ensp;".join([
-    kpi_tile("kpi-1", review_count, "PRs reviewed", "blue", (format_rate(review_count, earliest_review), search_link(reviewed))),
-    kpi_tile("kpi-2", len(approvals), "Approved", "green", (f"{approval_pct}% of reviewed", f"{details}#approvals")),
-    kpi_tile("kpi-3", merge_count + open_count, "PRs authored", "purple",
-             (f"{merge_count} merged", search_link(merged)), (f"{open_count} open", search_link(opened))),
-    kpi_tile("kpi-4", len(closed) + reports["total_count"], "Issues", "neutral",
-             (f"{len(closed)} helped", f"{details}#issue-comments"), (f"{reports['total_count']} opened", search_link(reported))),
+    kpi_tile("kpi-1", review_count, "PRs reviewed", format_rate(review_count, earliest_review), "blue", search_link(reviewed)),
+    kpi_tile("kpi-2", len(approvals), "Approved", f"{approval_pct}% of reviewed", "green", f"{details}#approvals"),
+    kpi_tile("kpi-3", merge_count + open_count, "PRs", "authored", "purple", search_link(authored),
+             (merge_count, "merged", search_link(merged)), (open_count, "open", search_link(opened))),
+    kpi_tile("kpi-4", len(closed) + len(reports), "Issues", "in total", "neutral", f"{details}#issues",
+             (len(closed), "helped", f"{details}#issue-comments"), (len(reports), "opened", search_link(reported))),
 ])
 
 sections = [
@@ -382,5 +388,9 @@ sections = [
 readme.write_text("\n\n".join(sections) + "\n")
 Path(".github/activity.md").write_text(
     f"# [Jellyfin Web]({project})\n\n"
-    + history("Approvals", approvals) + "\n\n" + history("Issue comments", closed) + "\n"
+    + "\n\n".join([
+        history("Approvals", approvals),
+        history("Issues", newest(closed + reports), {"closed": "Helped", "reported": "Opened"}),
+        history("Issue comments", closed),
+    ]) + "\n"
 )
