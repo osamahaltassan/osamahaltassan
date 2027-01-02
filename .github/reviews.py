@@ -18,7 +18,8 @@ authored = f"is:pr author:{login}"
 merged = f"is:pr author:{login} is:merged"
 opened = f"is:pr author:{login} is:open"
 reported = f"is:issue author:{login}"
-helped = f"is:issue is:closed commenter:{login} -author:{login}"
+helped = f'is:issue is:closed -reason:"not planned" commenter:{login} -author:{login}'
+involved = f'is:issue (author:{login} OR (is:closed -reason:"not planned" commenter:{login}))'
 profile = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
 project = f"https://github.com/{repo}"
 today = datetime.now(timezone.utc).date()
@@ -244,48 +245,57 @@ def format_rate(count, earliest_iso):
     return "<0.1 per day" if text == "0" else f"{text} per day"
 
 
-def image_link(file, alt, url):
+def image_url(file):
     version = hashlib.sha256(Path(file).read_bytes()).hexdigest()[:12]
-    image = f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
-    return f"[![{link_text(alt)}]({image})]({url})"
+    return f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/main/{file}?v={version}"
 
 
-def kpi_tile(name, value, label, detail, tone, url, *parts):
-    """Draw one card. Each (count, caption, url) part becomes a column with its own link."""
+def image_link(file, alt, url):
+    return f"[![{link_text(alt)}]({image_url(file)})]({url})"
+
+
+def kpi_image(file, width, height, *lines, tone="neutral", alt="", url=None, align="top", anchor="middle"):
+    """Draw text, centred by default. Without a url the named anchor stops GitHub linking the image to itself."""
     light_fg, _, dark_fg, _ = tones[tone]
-    columns = [(value, label, url)] + list(parts)
-    edges = [0, 62, 108, 162] if parts else [0, 162]
-    extra = "" if parts else '\n  <text x="148" y="25" text-anchor="end" class="sub">↗</text>'
-    for x, (count, caption, _) in zip((67, 112), parts):
-        extra += f"""
-  <text x="{x}" y="55" class="num part">{escape(str(count))}</text>
-  <text x="{x}" y="72" class="sub">{escape(caption)}</text>"""
-    links = []
-    for index, (count, caption, target) in enumerate(columns):
-        left, width = edges[index], edges[index + 1] - edges[index]
-        file = f"{name}{'abc'[index] if parts else ''}.svg"
-        alt = f"{count} {caption}" if index else f"{value} {label}, {detail}"
-        Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="86" viewBox="{left} 0 {width} 86" role="img" aria-labelledby="title">
-  <title id="title">{escape(alt)}</title>
+    x = {"start": 0, "middle": width / 2, "end": width}[anchor]
+    text = "".join(f'\n  <text x="{x:g}" y="{y}" class="{kind}">{escape(str(value))}</text>' for y, kind, value in lines)
+    Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
   <style>
-    .bg{{fill:#f6f8fa;stroke:#d1d9e0}}.num{{fill:{light_fg}}}.label{{fill:#1f2328}}.sub{{fill:#59636e}}
+    .num{{fill:{light_fg}}}.label{{fill:#1f2328}}.sub{{fill:#59636e}}
     @media(prefers-color-scheme:dark){{
-      .bg{{fill:#151b23;stroke:#3d444d}}.num{{fill:{dark_fg}}}.label{{fill:#f0f6fc}}.sub{{fill:#9198a1}}
+      .num{{fill:{dark_fg}}}.label{{fill:#f0f6fc}}.sub{{fill:#9198a1}}
     }}
-    text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
+    text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-anchor:{anchor}}}
     .num{{font-weight:700;font-size:22px}}
-    .part{{font-weight:600;font-size:15px}}
     .label{{font-weight:600;font-size:12px}}
-  </style>
-  <rect x=".5" y=".5" width="161" height="85" rx="9" class="bg"/>
-  <text x="14" y="34" class="num">{escape(str(value))}</text>
-  <text x="14" y="55" class="label">{escape(label)}</text>
-  <text x="14" y="72" class="sub">{escape(detail)}</text>{extra}
+  </style>{text}
 </svg>
 """)
-        links.append(image_link(file, alt, target))
-    # Ruby is the only inline markup GitHub keeps that stops a card wrapping between its columns.
-    return f"<ruby>{''.join(links)}<rt></rt></ruby>" if parts else links[0]
+    link = f'href="{escape(url)}"' if url else 'name="kpi"'
+    return f'<a {link}><img src="{image_url(file)}" alt="{escape(alt)}" align="{align}"></a>'
+
+
+def kpi_gap(width, height):
+    return kpi_image(f"kpi-gap-{width}x{height}.svg", width, height)
+
+
+def kpi_box(name, value, label, tone, url, *details):
+    """Draw one box where only the text is clickable. Each detail is (text, url or None)."""
+    inner = 152  # GitHub's <kbd> adds 5px of padding and border on each side.
+    width = 2 * round(len(label) * 3.3 + 5)
+    side = (inner - width) // 2
+    main = kpi_image(f"{name}.svg", width, 40, (19, "num", value), (37, "label", label), tone=tone, alt=f"{value} {label}", url=url)
+    widths = [2 * round(len(text) * 2.8 + 2) for text, _ in details]
+    dot = 10
+    side_detail = (inner - sum(widths) - dot * (len(details) - 1)) // 2
+    anchors = ("end", "start") if len(details) == 2 else ("middle",)
+    texts = [
+        kpi_image(f"{name}-{index}.svg", width, 18, (13, "sub", text), alt=text, url=target, anchor=anchor)
+        for index, ((text, target), width, anchor) in enumerate(zip(details, widths, anchors), 1)
+    ]
+    separator = kpi_image("kpi-dot.svg", dot, 18, (13, "sub", "·"), alt="·") if len(details) > 1 else ""
+    return (f"<kbd>{kpi_gap(inner, 10)}<br>{kpi_gap(side, 40)}{main}{kpi_gap(side, 40)}<br>"
+            f"{kpi_gap(side_detail, 26)}{separator.join(texts)}{kpi_gap(side_detail, 26)}</kbd>")
 
 
 def card(file, event):
@@ -338,12 +348,11 @@ def search_link(query):
     return f"{project}/{tab}?{urlencode({'q': query})}"
 
 
-def history(title, events, notes=None):
+def history(title, events):
     lines = [f"## {title}", ""]
     for event in events:
         name = link_text(event.title)
-        note = f"{notes[event.label]} · " if notes else ""
-        lines.append(f"- {event.date[:10]} · {note}[#{event.number} {name}]({event.url})")
+        lines.append(f"- {event.date[:10]} · [#{event.number} {name}]({event.url})")
     return "\n".join(lines)
 
 
@@ -351,11 +360,10 @@ readme = Path("README.md")
 body = readme.read_text()
 heading = f"### [Jellyfin Web]({project})"
 legacy_row = r"(?m)^(?:\*\*\[Jellyfin Web\].*|\[\d+ .*↗\]\(https://github\.com/.*)\n\n\[!\[.*$"
-current_row = r"(?m)^(?:#### Latest activity|\[!\[.*)\s*$"
+current_row = r"(?m)^(?:#### Latest activity|\[!\[.*|<kbd>.*)\s*$"
 stripped = body.removeprefix(heading)
 legacy_remaining, legacy_count = re.subn(legacy_row, "", stripped)
-without_table = re.sub(r"(?s)<table>.*?</table>", "", stripped, count=1)
-current_remaining, current_count = re.subn(current_row, "", without_table)
+current_remaining, current_count = re.subn(current_row, "", stripped)
 if not ((legacy_count in (3, 4) and not legacy_remaining.strip())
         or (current_count >= 4 and not current_remaining.strip())):
     raise RuntimeError("Unexpected profile content")
@@ -363,19 +371,24 @@ if not ((legacy_count in (3, 4) and not legacy_remaining.strip())
 review_count, reviews, approvals, earliest_review = review_activity()
 merge_count, open_count, pulls = latest_pulls()
 closed = newest(closed_issues())
-reports = newest(Activity(i["created_at"], "reported", i["number"], i["title"]) for i in results(reported))
-issues = closed[:1] + reports[:1]
+helped_count = search(helped, limit=1)["total_count"]
+reports = search(reported, sort="created", limit=1)
+issues = closed[:1] + [Activity(i["created_at"], "reported", i["number"], i["title"]) for i in reports["items"]]
 
 details = f"{profile}/blob/main/.github/activity.md"
 approval_pct = round(len(approvals) / review_count * 100) if review_count else 0
-kpis = "&ensp;".join([
-    kpi_tile("kpi-1", review_count, "PRs reviewed", format_rate(review_count, earliest_review), "blue", search_link(reviewed)),
-    kpi_tile("kpi-2", len(approvals), "Approved", f"{approval_pct}% of reviewed", "green", f"{details}#approvals"),
-    kpi_tile("kpi-3", merge_count + open_count, "PRs", "authored", "purple", search_link(authored),
-             (merge_count, "merged", search_link(merged)), (open_count, "open", search_link(opened))),
-    kpi_tile("kpi-4", len(closed) + len(reports), "Issues", "in total", "neutral", f"{details}#issues",
-             (len(closed), "helped", f"{details}#issue-comments"), (len(reports), "opened", search_link(reported))),
-])
+for stale in Path().glob("kpi-*.svg"):
+    stale.unlink()
+# An invisible tall image keeps rows of boxes apart when they wrap on phones.
+strut = kpi_image("kpi-strut.svg", 0.1, 94, align="middle")
+kpis = f"{strut}&ensp;".join([
+    kpi_box("kpi-1", review_count, "PRs reviewed", "blue", search_link(reviewed), (format_rate(review_count, earliest_review), None)),
+    kpi_box("kpi-2", len(approvals), "Approved", "green", f"{details}#approvals", (f"{approval_pct}% of reviewed", None)),
+    kpi_box("kpi-3", merge_count + open_count, "PRs authored", "purple", search_link(authored),
+            (f"{merge_count} merged", search_link(merged)), (f"{open_count} open", search_link(opened))),
+    kpi_box("kpi-4", helped_count + reports["total_count"], "Issues", "neutral", search_link(involved),
+            (f"{helped_count} helped", search_link(helped)), (f"{reports['total_count']} opened", search_link(reported))),
+]) + strut
 
 sections = [
     heading,
@@ -388,9 +401,5 @@ sections = [
 readme.write_text("\n\n".join(sections) + "\n")
 Path(".github/activity.md").write_text(
     f"# [Jellyfin Web]({project})\n\n"
-    + "\n\n".join([
-        history("Approvals", approvals),
-        history("Issues", newest(closed + reports), {"closed": "Helped", "reported": "Opened"}),
-        history("Issue comments", closed),
-    ]) + "\n"
+    + history("Approvals", approvals) + "\n\n" + history("Issue comments", closed) + "\n"
 )

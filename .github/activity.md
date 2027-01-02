@@ -43,33 +43,6 @@
 - 2026-11-17 · [#8857 Refactor SectionContainer to use swiper based scroller](https://github.com/jellyfin/jellyfin-web/pull/8857#pullrequestreview-5948553035)
 - 2026-11-14 · [#8565 Fix Suggestions row headers opening the wrong list](https://github.com/jellyfin/jellyfin-web/pull/8565#pullrequestreview-5907219099)
 
-## Issues
-
-- 2026-12-30 · Opened · [#9034 XMLTV setup keeps loading after a Jellyfin upgrade](https://github.com/jellyfin/jellyfin-web/issues/9034)
-- 2026-12-30 · Opened · [#9033 Jellyfin Web gets stuck on the logo without an error](https://github.com/jellyfin/jellyfin-web/issues/9033)
-- 2026-12-24 · Opened · [#8999 Display language Auto stays in English when the browser language has no region, like Bulgarian](https://github.com/jellyfin/jellyfin-web/issues/8999)
-- 2026-12-23 · Helped · [#1012 Errors in editing library should produce an error message](https://github.com/jellyfin/jellyfin-web/issues/1012#issuecomment-6834380639)
-- 2026-12-12 · Opened · [#8955 Clicking OK in Manage library before options finish loading overwrites saved library settings](https://github.com/jellyfin/jellyfin-web/issues/8955)
-- 2026-12-12 · Opened · [#8954 Remove-folder button in Manage library has no accessible name](https://github.com/jellyfin/jellyfin-web/issues/8954)
-- 2026-12-05 · Helped · [#8918 Track below position 300 in a large album does not play](https://github.com/jellyfin/jellyfin-web/issues/8918#issuecomment-7444306240)
-- 2026-12-03 · Helped · [#8854 Uploading of an avatar image in the user profile is broken](https://github.com/jellyfin/jellyfin-web/issues/8854#issuecomment-6965785436)
-- 2026-12-03 · Helped · [#718 Device Name doesn't handle some special characters well](https://github.com/jellyfin/jellyfin-web/issues/718#issuecomment-6871038339)
-- 2026-12-03 · Helped · [#2750 Error 414 (request-URI Too Tong) when increased the library page size to 250 (8925 characters)](https://github.com/jellyfin/jellyfin-web/issues/2750#issuecomment-6871677934)
-- 2026-12-03 · Helped · [#1824 "Copy Stream URL" and "Download" menu options do not honor the selected pull-down option of multiple versions](https://github.com/jellyfin/jellyfin-web/issues/1824#issuecomment-6904696697)
-- 2026-12-03 · Helped · [#2986 Unable to access/scroll tags](https://github.com/jellyfin/jellyfin-web/issues/2986#issuecomment-6904793218)
-- 2026-11-24 · Helped · [#6811 When playing a music video, tab title shows album name instead of soundtrack name](https://github.com/jellyfin/jellyfin-web/issues/6811#issuecomment-6857898354)
-- 2026-11-19 · Helped · [#3084 Web player doesn't restore aspect ratio](https://github.com/jellyfin/jellyfin-web/issues/3084#issuecomment-6902028203)
-- 2026-11-16 · Helped · [#4216 H.265 files cannot be played in Safari without transcoding, even though it supports it.](https://github.com/jellyfin/jellyfin-web/issues/4216#issuecomment-6906071144)
-- 2026-11-15 · Helped · [#3485 Slowly dragging carousel registers as a click](https://github.com/jellyfin/jellyfin-web/issues/3485#issuecomment-6902428818)
-- 2026-11-13 · Opened · [#8842 Next Up header link shows episodes from other libraries](https://github.com/jellyfin/jellyfin-web/issues/8842)
-- 2026-11-12 · Helped · [#3199 Payload on POST error response not shown to user (password change)](https://github.com/jellyfin/jellyfin-web/issues/3199#issuecomment-6811047087)
-- 2026-11-12 · Helped · [#7613 &#91;10.11.6&#93; Renaming a user account to contain the symbol &#96;&#38;&#96; causes jellyfin UI to just show the spinning thinking animation](https://github.com/jellyfin/jellyfin-web/issues/7613#issuecomment-6811045439)
-- 2026-11-11 · Helped · [#8474 Photo library slideshow behavior in v12](https://github.com/jellyfin/jellyfin-web/issues/8474#issuecomment-6800378317)
-- 2026-11-11 · Opened · [#8836 MKV files with MP2 audio play with no sound in Chrome](https://github.com/jellyfin/jellyfin-web/issues/8836)
-- 2026-11-10 · Opened · [#8832 Subtitles can't be turned off in Safari when subtitle styling is set to Native](https://github.com/jellyfin/jellyfin-web/issues/8832)
-- 2026-11-02 · Opened · [#8752 Music transcoding always targets AAC, even when the browser can't decode it](https://github.com/jellyfin/jellyfin-web/issues/8752)
-- 2026-10-30 · Opened · [#8725 Changing quality, audio, or subtitles while the video is still loading restarts it from the beginning](https://github.com/jellyfin/jellyfin-web/issues/8725)
-
 ## Issue comments
 
 - 2026-12-23 · [#1012 Errors in editing library should produce an error message](https://github.com/jellyfin/jellyfin-web/issues/1012#issuecomment-6834380639)

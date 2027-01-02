@@ -22,7 +22,7 @@ jobs:
         run: python3 .github/reviews.py
       - name: Publish changes together
         run: |
-          git add README.md .github/activity.md *.svg
+          git add --all -- README.md .github/activity.md '*.svg'
           if git diff --cached --quiet; then
             echo "Profile already up to date."
             exit 0
