@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="54" height="18" viewBox="0 0 54 18">
+<svg xmlns="http://www.w3.org/2000/svg" width="53" height="18" viewBox="0 0 53 18">
   <style>
     .num{fill:#1f2328}.label{fill:#1f2328}.sub{fill:#59636e}
     @media(prefers-color-scheme:dark){
       .num{fill:#f0f6fc}.label{fill:#f0f6fc}.sub{fill:#9198a1}
     }
-    text{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-anchor:end}
+    text{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
     .num{font-weight:700;font-size:22px}
     .label{font-weight:600;font-size:12px}
   </style>
-  <text x="54" y="13" class="sub">14 helped</text>
+  <text x="4" y="13" class="sub" textLength="49">14 helped</text>
 </svg>

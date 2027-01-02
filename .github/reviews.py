@@ -254,18 +254,17 @@ def image_link(file, alt, url):
     return f"[![{link_text(alt)}]({image_url(file)})]({url})"
 
 
-def kpi_image(file, width, height, *lines, tone="neutral", alt="", url=None, align="top", anchor="middle"):
-    """Draw text, centred by default. Without a url the named anchor stops GitHub linking the image to itself."""
+def kpi_image(file, width, height, *lines, tone="neutral", alt="", url=None, align="top"):
+    """Draw text. Without a url the named anchor stops GitHub linking the image to itself."""
     light_fg, _, dark_fg, _ = tones[tone]
-    x = {"start": 0, "middle": width / 2, "end": width}[anchor]
-    text = "".join(f'\n  <text x="{x:g}" y="{y}" class="{kind}">{escape(str(value))}</text>' for y, kind, value in lines)
+    text = "".join(f'\n  <text x="{x}" y="{y}" class="{kind}"{fit}>{escape(str(value))}</text>' for x, y, kind, value, fit in lines)
     Path(file).write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
   <style>
     .num{{fill:{light_fg}}}.label{{fill:#1f2328}}.sub{{fill:#59636e}}
     @media(prefers-color-scheme:dark){{
       .num{{fill:{dark_fg}}}.label{{fill:#f0f6fc}}.sub{{fill:#9198a1}}
     }}
-    text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-anchor:{anchor}}}
+    text{{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
     .num{{font-weight:700;font-size:22px}}
     .label{{font-weight:600;font-size:12px}}
   </style>{text}
@@ -280,22 +279,23 @@ def kpi_gap(width, height):
 
 
 def kpi_box(name, value, label, tone, url, *details):
-    """Draw one box where only the text is clickable. Each detail is (text, url or None)."""
-    inner = 152  # GitHub's <kbd> adds 5px of padding and border on each side.
+    """Draw one left-aligned box where only the text is clickable. Each detail is (text, url or None)."""
+    pad = 4  # Clickable margin around the text.
     width = 2 * round(len(label) * 3.3 + 5)
-    side = (inner - width) // 2
-    main = kpi_image(f"{name}.svg", width, 40, (19, "num", value), (37, "label", label), tone=tone, alt=f"{value} {label}", url=url)
-    widths = [2 * round(len(text) * 2.8 + 2) for text, _ in details]
-    dot = 10
-    side_detail = (inner - sum(widths) - dot * (len(details) - 1)) // 2
-    anchors = ("end", "start") if len(details) == 2 else ("middle",)
-    texts = [
-        kpi_image(f"{name}-{index}.svg", width, 18, (13, "sub", text), alt=text, url=target, anchor=anchor)
-        for index, ((text, target), width, anchor) in enumerate(zip(details, widths, anchors), 1)
-    ]
-    separator = kpi_image("kpi-dot.svg", dot, 18, (13, "sub", "·"), alt="·") if len(details) > 1 else ""
-    return (f"<kbd>{kpi_gap(inner, 10)}<br>{kpi_gap(side, 40)}{main}{kpi_gap(side, 40)}<br>"
-            f"{kpi_gap(side_detail, 26)}{separator.join(texts)}{kpi_gap(side_detail, 26)}</kbd>")
+    main = kpi_image(f"{name}.svg", width, 44, (pad, 19, "num", value, ""), (pad, 40, "label", label, ""),
+                     tone=tone, alt=f"{value} {label}", url=url)
+    texts = []
+    for index, (text, target) in enumerate(details, 1):
+        fitted = round((text_width(text) + 3 * text.count("m")) * 0.82)
+        # A fixed length keeps the dot evenly spaced whatever font the visitor has.
+        fit = f' textLength="{fitted}"' if index < len(details) else ""
+        x = pad if index == 1 else 0
+        texts.append(kpi_image(f"{name}-{index}.svg", x + fitted + (0 if fit else pad), 18, (x, 13, "sub", text, fit),
+                               alt=text, url=target))
+    separator = kpi_image("kpi-dot.svg", 10, 18, (3.5, 13, "sub", "·", ""), alt="·") if len(details) > 1 else ""
+    # The 152px gap plus the 5px of padding and border on each side of GitHub's <kbd> sets the box width.
+    return (f"<kbd>{kpi_gap(152, 10)}<br>{kpi_gap(5, 44)}{main}<br>"
+            f"{kpi_gap(5, 22)}{separator.join(texts)}</kbd>")
 
 
 def card(file, event):
